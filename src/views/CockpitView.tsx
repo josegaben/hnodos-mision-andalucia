@@ -16,7 +16,7 @@ import {
   Rocket,
   Video,
 } from 'lucide-react';
-import { Center, ENCARGO_BUDGET_EUR, useHnodos } from '../context/HnodosContext';
+import { Center, useHnodos } from '../context/HnodosContext';
 import { openPrintableReport } from '../utils/printReport';
 import { CENTER_PALETTE, centerDotStyle, centerPillStyle } from '../utils/centerColors';
 import { ObsidianAvatar } from '../components/ObsidianUI';
@@ -105,11 +105,19 @@ export const CockpitView: React.FC = () => {
     (s) => !s.isAlumni && s.minimums.mentoriasDone < Math.max(1, s.minimums.mentoriasReq - 2)
   );
   const pendingActasList = scopedActas.filter((a) => a.lifecycleState !== 'Validada' && a.lifecycleState !== 'Cerrada');
-  const mentorRateMap = new Map(mentors.map((m) => [m.name, m.rateEur]));
-  const totalSpent = sessions
-    .filter((s) => s.billingStatus === 'Facturado' || s.billingStatus === 'Listo facturar')
-    .reduce((acc, s) => acc + s.durationHours * (mentorRateMap.get(s.mentorName) ?? 0), 0);
-  const spentPct = Math.min(100, Math.round((totalSpent / ENCARGO_BUDGET_EUR) * 100));
+  const progDone = scopedStartups.reduce(
+    (acc, s) =>
+      acc +
+      Math.min(s.minimums.mentoriasDone, s.minimums.mentoriasReq) +
+      Math.min(s.minimums.formacionesDone, s.minimums.formacionesReq) +
+      Math.min(s.minimums.eventosDone, s.minimums.eventosReq),
+    0
+  );
+  const progReq = scopedStartups.reduce(
+    (acc, s) => acc + s.minimums.mentoriasReq + s.minimums.formacionesReq + s.minimums.eventosReq,
+    0
+  );
+  const progPct = progReq > 0 ? Math.min(100, Math.round((progDone / progReq) * 100)) : 0;
 
   /* ------------------------------------------------------------------------ */
   /*  1. SOCIO LOCAL (AYUNTAMIENTO)                                           */
@@ -712,7 +720,7 @@ export const CockpitView: React.FC = () => {
         { label: 'Startups activas', value: String(scopedStartups.length) },
         { label: 'Con retraso en mínimos', value: String(behindMinimums.length) },
         { label: 'Actas por cerrar', value: String(pendingActasList.length) },
-        { label: 'Presupuesto ejecutado', value: `${spentPct}%` },
+        { label: '% completado del programa', value: `${progPct}%` },
       ],
       [{ heading: 'Acciones prioritarias', items: actionItems.slice(0, 8).map((a) => `${a.title} — ${a.meta}`) }],
       () => notify('Resumen listo para imprimir o guardar como PDF.')
@@ -777,9 +785,9 @@ export const CockpitView: React.FC = () => {
           <span className="clean-metric-sub">{behindMinimums.length} startup(s) con retraso</span>
         </div>
         <div className="clean-metric">
-          <span className="clean-metric-label">Presupuesto ejecutado</span>
-          <span className="clean-metric-value">{totalSpent.toLocaleString('es-ES')} €</span>
-          <span className="clean-metric-sub">{spentPct}% de {(ENCARGO_BUDGET_EUR / 1000).toFixed(0)}k €</span>
+          <span className="clean-metric-label">% completado del programa</span>
+          <span className="clean-metric-value">{progPct}%</span>
+          <span className="clean-metric-sub">{progDone}/{progReq} hitos mínimos</span>
         </div>
       </div>
 

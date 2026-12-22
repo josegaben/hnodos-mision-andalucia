@@ -209,7 +209,7 @@ export const StakeholderPortalView: React.FC<{
               </span>
             ))}
           </div>
-          <img src={`${import.meta.env.BASE_URL}brand/barra_financiadores.png`} alt="Financiadores" style={{ height: 30, width: 'auto', opacity: 0.9 }} />
+          <img src={`${import.meta.env.BASE_URL}brand/logo_mision_andalucia_color.png`} alt="Misión Andalucía · Agencia Digital de Andalucía · Junta de Andalucía" style={{ height: 26, width: 'auto' }} />
         </div>
       </main>
       <PublicSpaceBookingModal open={publicSpaceOpen} onClose={() => setPublicSpaceOpen(false)} />
