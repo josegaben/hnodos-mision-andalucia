@@ -1,17 +1,10 @@
 import React, { useState } from 'react';
-import { Building2, CheckCircle2, FileText, Lightbulb, MailCheck, QrCode, RefreshCw } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, FileText, Globe, Lightbulb, MailCheck, QrCode, RefreshCw, XCircle } from 'lucide-react';
 import { Center, RetoItem, useHnodos } from '../context/HnodosContext';
 import { CENTER_PALETTE, centerDotStyle, centerPillStyle } from '../utils/centerColors';
 import { ObsidianSegmentedControl } from '../components/ObsidianUI';
 
 type OpsTab = 'salas' | 'eventos' | 'plantillas' | 'retos' | 'api';
-
-const CENTER_ROOMS: Record<Center, string[]> = {
-  Agrotech: ['Sala Invernadero Tech', 'Laboratorio Sensórica', 'Auditorio El Ejido'],
-  Logística: ['Sala Bahía Digital', 'Aula Puerto 4.0', 'Sala Consejo Algeciras'],
-  Videojuegos: ['Sala El Banco XR', 'Cabina Motion Lab', 'Estudio Jaén Indie'],
-  Movilidad: ['Sala Smart Mobility', 'Espacio Sandbox Urbano', 'Aula Alhaurín'],
-};
 
 const CENTERS: Center[] = ['Agrotech', 'Logística', 'Videojuegos', 'Movilidad'];
 
@@ -25,9 +18,9 @@ const TEMPLATES = [
 export const CenterOpsView: React.FC = () => {
   const {
     startups,
+    spaces,
     roomBookings,
     createBooking,
-    resolveBooking,
     events,
     checkInAttendee,
     sendEventSurvey,
@@ -40,11 +33,13 @@ export const CenterOpsView: React.FC = () => {
 
   const [tab, setTab] = useState<OpsTab>('salas');
   const [roomCenter, setRoomCenter] = useState<Center>('Agrotech');
-  const [room, setRoom] = useState(CENTER_ROOMS.Agrotech[0]);
+  const centerActiveSpaces = spaces.filter((s) => s.center === roomCenter && s.active);
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(centerActiveSpaces[0]?.id ?? '');
+  const selectedSpace = centerActiveSpaces.find((s) => s.id === selectedSpaceId) ?? centerActiveSpaces[0];
   const [roomTableFilter, setRoomTableFilter] = useState<'Todos' | Center>('Todos');
-  const [reqType, setReqType] = useState<'Equipo / Startup / Mentor' | 'Entidad externa'>('Equipo / Startup / Mentor');
+  const [reqType, setReqType] = useState<'Startup del programa' | 'Solicitud web pública' | 'Equipo / Mentor'>('Equipo / Mentor');
   const [requester, setRequester] = useState('AgroSense IoT SL');
-  const [date, setDate] = useState('2026-12-28');
+  const [date, setDate] = useState('2027-01-12');
   const [slot, setSlot] = useState('12:00 - 13:30');
   const [attendees, setAttendees] = useState(8);
 
@@ -70,7 +65,7 @@ export const CenterOpsView: React.FC = () => {
           onChange={setTab}
           size="xs"
           options={[
-            { id: 'salas', label: 'Salas' },
+            { id: 'salas', label: 'Espacios y accesos' },
             { id: 'eventos', label: 'Eventos QR' },
             { id: 'plantillas', label: 'Plantillas' },
             { id: 'retos', label: 'Retos' },
@@ -81,12 +76,32 @@ export const CenterOpsView: React.FC = () => {
 
       {tab === 'salas' && (
         <div className="card" style={{ display: 'grid', gap: '0.9rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0.6rem 0.85rem', borderRadius: 9, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#334155' }}>
+            <span>
+              <strong>Control de acceso:</strong> la creación de espacios y la aprobación de solicitudes corresponden al <strong>Socio Local</strong>. Aquí la Dirección consulta en directo quién <strong>puede acceder</strong> y quién no.
+            </span>
+            <span className="mono" style={{ fontSize: '0.72rem', color: '#64748b' }}>
+              {spaces.filter((s) => s.active).length} espacios activos en la red
+            </span>
+          </div>
+
           <form
             className="card-subtle"
             style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.75rem', alignItems: 'end' }}
             onSubmit={(e) => {
               e.preventDefault();
-              createBooking({ room, center: roomCenter, date, slot, requester, requesterType: reqType, attendees, capacity: 16 });
+              if (!selectedSpace) return;
+              createBooking({
+                spaceId: selectedSpace.id,
+                room: selectedSpace.name,
+                center: roomCenter,
+                date,
+                slot,
+                requester,
+                requesterType: reqType,
+                attendees,
+                capacity: selectedSpace.capacity,
+              });
             }}
           >
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
@@ -98,23 +113,25 @@ export const CenterOpsView: React.FC = () => {
                 onChange={(e) => {
                   const nextCenter = e.target.value as Center;
                   setRoomCenter(nextCenter);
-                  setRoom(CENTER_ROOMS[nextCenter][0]);
+                  const list = spaces.filter((s) => s.center === nextCenter && s.active);
+                  setSelectedSpaceId(list[0]?.id ?? '');
                 }}
               >
                 {CENTERS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
-              Sala
-              <select className="select" style={{ height: 36 }} value={room} onChange={(e) => setRoom(e.target.value)}>
-                {CENTER_ROOMS[roomCenter].map((rm) => <option key={rm} value={rm}>{rm}</option>)}
+              Espacio / Sala
+              <select className="select" style={{ height: 36 }} value={selectedSpace?.id ?? ''} onChange={(e) => setSelectedSpaceId(e.target.value)}>
+                {centerActiveSpaces.map((sp) => <option key={sp.id} value={sp.id}>{sp.name} ({sp.capacity} p.)</option>)}
               </select>
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
-              Tipo solicitante
-              <select className="select" style={{ height: 36 }} value={reqType} onChange={(e) => setReqType(e.target.value as 'Equipo / Startup / Mentor' | 'Entidad externa')}>
-                <option value="Equipo / Startup / Mentor">Equipo / Startup</option>
-                <option value="Entidad externa">Entidad externa</option>
+              Origen
+              <select className="select" style={{ height: 36 }} value={reqType} onChange={(e) => setReqType(e.target.value as 'Startup del programa' | 'Solicitud web pública' | 'Equipo / Mentor')}>
+                <option value="Equipo / Mentor">Equipo / Mentor</option>
+                <option value="Startup del programa">Startup del programa</option>
+                <option value="Solicitud web pública">Solicitud web pública</option>
               </select>
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
@@ -123,7 +140,7 @@ export const CenterOpsView: React.FC = () => {
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
               Fecha
-              <input className="input" style={{ height: 36 }} value={date} onChange={(e) => setDate(e.target.value)} />
+              <input className="input" type="date" style={{ height: 36 }} value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
               Franja
@@ -131,15 +148,15 @@ export const CenterOpsView: React.FC = () => {
             </label>
             <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 600 }}>
               Aforo
-              <input className="input" style={{ height: 36 }} type="number" min={1} value={attendees} onChange={(e) => setAttendees(Number(e.target.value))} />
+              <input className="input" style={{ height: 36 }} type="number" min={1} max={selectedSpace?.capacity ?? 500} value={attendees} onChange={(e) => setAttendees(Number(e.target.value))} />
             </label>
             <button type="submit" className="btn btn-primary" style={{ height: 36, justifyContent: 'center' }}>
-              Reservar sala
+              Solicitar al Socio Local
             </button>
           </form>
 
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: 4 }}>Filtrar reservas:</span>
+            <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: 4 }}>Filtrar por centro:</span>
             <button type="button" className={`btn btn-sm ${roomTableFilter === 'Todos' ? 'btn-dark' : ''}`} onClick={() => setRoomTableFilter('Todos')}>Todos</button>
             {CENTERS.map((c) => (
               <button key={c} type="button" className="btn btn-sm" style={roomTableFilter === c ? centerPillStyle(c) : undefined} onClick={() => setRoomTableFilter(c)}>
@@ -150,21 +167,32 @@ export const CenterOpsView: React.FC = () => {
 
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Sala</th><th>Fecha / Franja</th><th>Solicitante</th><th>Estado & Regla</th><th>Acción</th></tr></thead>
+              <thead><tr><th>Espacio / Centro</th><th>Fecha / Franja</th><th>Solicitante / Origen</th><th>¿Puede acceder?</th><th>Resolución Socio Local</th></tr></thead>
               <tbody>
                 {roomBookings.filter((b) => roomTableFilter === 'Todos' || b.center === roomTableFilter).map((b) => (
                   <tr key={b.id}>
                     <td><strong>{b.room}</strong><div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}><span className="pill" style={{ ...centerPillStyle(b.center), fontSize: '0.65rem', padding: '0.06rem 0.42rem' }}><span style={centerDotStyle(b.center, 6)} /> {b.center}</span> {b.attendees}/{b.capacity} pers.</div></td>
                     <td>{b.date} · {b.slot}</td>
-                    <td><strong>{b.requester}</strong><div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>{b.requesterType}</div></td>
-                    <td><span className={`pill ${b.status.includes('Confirmada') || b.status === 'Aprobada' ? 'pill-ok' : b.status === 'Rechazada' ? 'pill-ko' : 'pill-warn'}`}>{b.status}</span><div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', marginTop: 2 }}>{b.note}</div></td>
                     <td>
-                      {b.status === 'Pendiente aprobación' && (
-                        <div style={{ display: 'flex', gap: 4 }}>
-                          <button type="button" className="btn btn-primary btn-sm" onClick={() => resolveBooking(b.id, 'Aprobada')}>Aprobar</button>
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => resolveBooking(b.id, 'Rechazada')}>Rechazar</button>
-                        </div>
+                      <strong>{b.requester}</strong>
+                      <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                        {b.requesterType === 'Solicitud web pública' && <Globe size={11} color="#0284c7" />}
+                        {b.requesterType}
+                      </div>
+                    </td>
+                    <td>
+                      {b.status === 'Aprobada' && (
+                        <span className="pill pill-ok"><CheckCircle2 size={12} /> Sí · Acceso autorizado</span>
                       )}
+                      {b.status === 'Pendiente Socio Local' && (
+                        <span className="pill pill-warn"><Clock size={12} /> No todavía · Pendiente Socio Local</span>
+                      )}
+                      {b.status === 'Rechazada' && (
+                        <span className="pill pill-ko"><XCircle size={12} /> No · Acceso denegado</span>
+                      )}
+                    </td>
+                    <td style={{ fontSize: '0.75rem', color: '#475569' }}>
+                      {b.accessNote || b.note}
                     </td>
                   </tr>
                 ))}

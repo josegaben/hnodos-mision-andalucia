@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Center, HgnRole } from '../context/HnodosContext';
 import { CENTER_PALETTE } from '../utils/centerColors';
+import { PublicSpaceBookingModal } from '../components/PublicSpaceBookingModal';
 
 interface PortalCard {
   id: string;
@@ -51,7 +52,7 @@ const PORTAL_CARDS: PortalCard[] = [
     title: 'Director de Centro (Nodo)',
     accent: '#B557B5',
     badge: 'Su sede',
-    summary: 'Gestiona altas, mínimos, mentores, salas, agenda y firma por sustitución en tu centro.',
+    summary: 'Gestiona altas, mínimos, mentores, control de acceso a espacios, agenda y firma por sustitución en tu centro.',
     cta: 'Entrar como Director de Centro',
     icon: <Building2 size={20} color="#ffffff" />,
     defaultCenter: 'Movilidad',
@@ -72,8 +73,8 @@ const PORTAL_CARDS: PortalCard[] = [
     role: 'Socio Local (Ayuntamiento)',
     title: 'Socio Local (Ayuntamiento)',
     accent: '#00AADD',
-    badge: '0-PII',
-    summary: 'Startups participantes en el programa, empleo generado y agenda pública del centro en calendario.',
+    badge: '0-PII · Espacios',
+    summary: 'Startups participantes sin progresión, agenda pública, creación de espacios y aprobación de reservas.',
     cta: 'Entrar como Socio Local',
     icon: <Landmark size={20} color="#ffffff" />,
   },
@@ -91,6 +92,7 @@ export const StakeholderPortalView: React.FC<{
   onSelectRole: (role: HgnRole, defaultCenter?: 'Todos' | Center) => void;
   onOpenPermissions?: () => void;
 }> = ({ onSelectRole, onOpenPermissions }) => {
+  const [publicSpaceOpen, setPublicSpaceOpen] = useState(false);
   return (
     <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
       <div className="mision-stripe" />
@@ -102,7 +104,14 @@ export const StakeholderPortalView: React.FC<{
             <span style={{ color: '#e2e2e6' }}>|</span>
             <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#111111', letterSpacing: '-0.02em' }}>HNODOS</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setPublicSpaceOpen(true)}
+            >
+              <Building2 size={13} /> Solicitar espacio (público)
+            </button>
             <button
               type="button"
               onClick={() => onSelectRole('Super Admin', 'Todos')}
@@ -178,6 +187,18 @@ export const StakeholderPortalView: React.FC<{
           ))}
         </div>
 
+        <div style={{ border: '1px solid #e5e5e7', borderRadius: 12, padding: '1rem 1.25rem', background: '#fafafa', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <strong style={{ fontSize: '0.92rem', color: '#111111' }}>¿Quieres solicitar un espacio en uno de los 4 centros?</strong>
+            <div style={{ fontSize: '0.78rem', color: '#6e6e73', marginTop: 2 }}>
+              Cualquier persona o entidad puede enviar una solicitud desde la web. El Socio Local del centro acepta o rechaza el acceso.
+            </div>
+          </div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setPublicSpaceOpen(true)}>
+            Abrir formulario público de reserva <ArrowRight size={13} />
+          </button>
+        </div>
+
         <div style={{ borderTop: '1px solid #f0f0f2', paddingTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: '0.75rem', color: '#6e6e73' }}>
             {(['Agrotech', 'Logística', 'Videojuegos', 'Movilidad'] as Center[]).map((c) => (
@@ -190,6 +211,7 @@ export const StakeholderPortalView: React.FC<{
           <img src={`${import.meta.env.BASE_URL}brand/barra_financiadores.png`} alt="Financiadores" style={{ height: 30, width: 'auto', opacity: 0.9 }} />
         </div>
       </main>
+      <PublicSpaceBookingModal open={publicSpaceOpen} onClose={() => setPublicSpaceOpen(false)} />
     </div>
   );
 };

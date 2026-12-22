@@ -488,7 +488,7 @@ export const StartupsKpiView: React.FC = () => {
               <strong style={{ fontSize: '0.9rem' }}>Progreso frente a mínimos del programa ({active.program})</strong>
               <MiniBar label="Mentorías 1:1" done={active.minimums.mentoriasDone} req={active.minimums.mentoriasReq} color={CENTER_PALETTE.Agrotech.main} />
               <MiniBar label="Formaciones" done={active.minimums.formacionesDone} req={active.minimums.formacionesReq} color={CENTER_PALETTE.Logística.main} />
-              <MiniBar label="Eventos y talleres" done={active.minimums.eventosDone} req={active.minimums.eventosReq} color={CENTER_PALETTE.Movilidad.main} />
+              <MiniBar label="Eventos" done={active.minimums.eventosDone} req={active.minimums.eventosReq} color={CENTER_PALETTE.Movilidad.main} />
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.78rem', paddingTop: 4 }}>
                 <strong>Fecha incorporación (= firma adhesión):</strong> {active.incorporationDate}
               </div>

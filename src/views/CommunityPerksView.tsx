@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Gift, Heart, MessageSquare, Plus, Send, X } from 'lucide-react';
 import { CommunityPost, PerkItem, ROLE_CONFIG, useHnodos } from '../context/HnodosContext';
-import { ObsidianSegmentedControl } from '../components/ObsidianUI';
 
-export const CommunityPerksView: React.FC = () => {
+export const CommunityPerksView: React.FC<{ mode: 'comunidad' | 'perks' }> = ({ mode }) => {
   const { role, posts, addPost, likePost, replyPost, perks, addPerk, redeemPerk, startups } = useHnodos();
   const canCreate = ROLE_CONFIG[role].canCreate;
-  const [tab, setTab] = useState<'comunidad' | 'perks'>('comunidad');
+  const tab = mode;
   const [tag, setTag] = useState<CommunityPost['tag']>('Logro');
   const [content, setContent] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -23,22 +22,17 @@ export const CommunityPerksView: React.FC = () => {
         <div>
           <h2 style={{ fontSize: '1.22rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
             {tab === 'comunidad' ? <MessageSquare size={20} color="#111111" /> : <Gift size={20} color="#111111" />}
-            {tab === 'comunidad' ? 'Comunidad Interna de Fundadores' : 'Comunidad y Ventajas del Ecosistema'}
+            {tab === 'comunidad' ? 'Comunidad de Fundadores' : 'Ventajas (Perks)'}
           </h2>
           <p style={{ margin: '0.2rem 0 0', fontSize: '0.81rem', color: 'var(--text-muted)' }}>
-            Comparte logros, resuelve bloqueos y activa acuerdos y descuentos tecnológicos para startups del programa.
+            {tab === 'comunidad'
+              ? 'Comparte logros, resuelve bloqueos y conecta con otras startups de la red.'
+              : 'Activa acuerdos, créditos y descuentos tecnológicos exclusivos para startups del programa.'}
           </p>
         </div>
-        <ObsidianSegmentedControl
-          layoutId="community-tabs"
-          value={tab}
-          onChange={setTab}
-          size="xs"
-          options={[
-            { id: 'comunidad', label: 'Comunidad', count: posts.length },
-            { id: 'perks', label: 'Perks', count: perks.length },
-          ]}
-        />
+        <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          {tab === 'comunidad' ? `${posts.length} publicaciones` : `${perks.length} ventajas`}
+        </span>
       </div>
 
       {tab === 'comunidad' ? (

@@ -16,11 +16,13 @@ const PAGE_NAMES: Record<HgnPage, string> = {
   startups: 'Startups',
   mentoring: 'Mentorías',
   agenda: 'Eventos y Formaciones',
+  spaces: 'Espacios',
   itinerary: 'Itinerario',
   actas: 'Actas',
   ats: 'Candidaturas',
   ops: 'Centros',
   community: 'Comunidad',
+  perks: 'Ventajas (Perks)',
   settings: 'Configuración',
 };
 

@@ -9,12 +9,13 @@ import {
   ChevronRight,
   Download,
   FileSignature,
+  Gift,
   LayoutGrid,
+  MessageSquare,
   RefreshCw,
   Rocket,
   UserPlus,
   Video,
-  X,
 } from 'lucide-react';
 import { Center, ENCARGO_BUDGET_EUR, useHnodos } from '../context/HnodosContext';
 import { openPrintableReport } from '../utils/printReport';
@@ -71,7 +72,6 @@ export const CockpitView: React.FC = () => {
     events,
     deliverables,
     apiOutbox,
-    resolveBooking,
     validateMentor,
     retryOutboxItem,
     sendSessionReminder,
@@ -139,9 +139,35 @@ export const CockpitView: React.FC = () => {
         <div className="clean-metrics-row">
           <div className="clean-metric"><span className="clean-metric-label">Startups activas</span><span className="clean-metric-value">{scopedStartups.length}</span><span className="clean-metric-sub">En seguimiento</span></div>
           <div className="clean-metric"><span className="clean-metric-label">Empleos creados</span><span className="clean-metric-value">+{totalJobs}</span><span className="clean-metric-sub">Puestos cualificados</span></div>
-          <div className="clean-metric"><span className="clean-metric-label">Eventos y talleres</span><span className="clean-metric-value">{scopedEvents.length}</span><span className="clean-metric-sub">Agenda del periodo</span></div>
-          <div className="clean-metric"><span className="clean-metric-label">Satisfacción media</span><span className="clean-metric-value">4,8 / 5</span><span className="clean-metric-sub">Encuestas verificadas</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Eventos y formaciones</span><span className="clean-metric-value">{scopedEvents.length}</span><span className="clean-metric-sub">Agenda del periodo</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Solicitudes de espacio</span><span className="clean-metric-value">{scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length}</span><span className="clean-metric-sub">Pendientes de revisar</span></div>
         </div>
+
+        {scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length > 0 && (
+          <div
+            style={{
+              border: '1px solid #bae6fd',
+              background: '#f0f9ff',
+              borderRadius: 12,
+              padding: '0.85rem 1.1rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.84rem', color: '#0c4a6e' }}>
+              <Building2 size={18} color="#0284c7" />
+              <span>
+                Tienes <strong>{scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length} solicitud(es) de reserva de espacios</strong> pendiente(s) de aceptación.
+              </span>
+            </div>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setPage('spaces')}>
+              Revisar solicitudes <ChevronRight size={13} />
+            </button>
+          </div>
+        )}
 
         <section style={{ display: 'grid', gap: '0.9rem' }}>
           <div className="section-head" style={{ alignItems: 'center' }}>
@@ -315,7 +341,7 @@ export const CockpitView: React.FC = () => {
           {[
             { label: 'Mentorías 1:1', value: `${myStartup.minimums.mentoriasDone}/${myStartup.minimums.mentoriasReq}`, sub: mLeft === 0 ? 'Completado' : `Falta ${mLeft}`, pct: (myStartup.minimums.mentoriasDone / Math.max(1, myStartup.minimums.mentoriasReq)) * 100, color: cTok.main },
             { label: 'Formaciones', value: `${myStartup.minimums.formacionesDone}/${myStartup.minimums.formacionesReq}`, sub: fLeft === 0 ? 'Completado' : `Falta ${fLeft}`, pct: (myStartup.minimums.formacionesDone / Math.max(1, myStartup.minimums.formacionesReq)) * 100, color: CENTER_PALETTE.Logística.main },
-            { label: 'Eventos y talleres', value: `${myStartup.minimums.eventosDone}/${myStartup.minimums.eventosReq}`, sub: eLeft === 0 ? 'Completado' : `Falta ${eLeft}`, pct: (myStartup.minimums.eventosDone / Math.max(1, myStartup.minimums.eventosReq)) * 100, color: CENTER_PALETTE.Movilidad.main },
+            { label: 'Eventos', value: `${myStartup.minimums.eventosDone}/${myStartup.minimums.eventosReq}`, sub: eLeft === 0 ? 'Completado' : `Falta ${eLeft}`, pct: (myStartup.minimums.eventosDone / Math.max(1, myStartup.minimums.eventosReq)) * 100, color: CENTER_PALETTE.Movilidad.main },
             { label: 'Itinerario guiado', value: `${myPct}%`, sub: `${myDelivs.filter((d) => d.status !== 'Pendiente').length} de ${myDelivs.length} módulos`, pct: myPct, color: '#111111' },
           ].map((m) => (
             <div key={m.label} className="clean-metric">
@@ -461,6 +487,15 @@ export const CockpitView: React.FC = () => {
               <button type="button" className="directory-index-row" onClick={() => setPage('itinerary')}>
                 <FileSignature size={15} color="#52525b" /> <span>Itinerario</span> <span className="mono" style={{ color: '#96969b', fontSize: '0.74rem' }}>{myPct}%</span>
               </button>
+              <button type="button" className="directory-index-row" onClick={() => setPage('spaces')}>
+                <Building2 size={15} color="#52525b" /> <span>Reservar espacio</span> <ChevronRight size={13} color="#96969b" />
+              </button>
+              <button type="button" className="directory-index-row" onClick={() => setPage('community')}>
+                <MessageSquare size={15} color="#52525b" /> <span>Comunidad</span> <ChevronRight size={13} color="#96969b" />
+              </button>
+              <button type="button" className="directory-index-row" onClick={() => setPage('perks')}>
+                <Gift size={15} color="#52525b" /> <span>Ventajas (Perks)</span> <ChevronRight size={13} color="#96969b" />
+              </button>
             </div>
           </section>
         </div>
@@ -544,7 +579,7 @@ export const CockpitView: React.FC = () => {
           <section style={{ display: 'grid', gap: '1rem', borderTop: '1px solid #efefef', paddingTop: '1.7rem' }}>
             <div className="section-head">
               <div>
-                <h2>Tus talleres y eventos en {activeMentor.center}</h2>
+                <h2>Tus formaciones y eventos en {activeMentor.center}</h2>
                 <p>Lo que impartes y próximos eventos por si quieres asistir</p>
               </div>
               <button type="button" className="section-link" onClick={() => setPage('agenda')}>Ver calendario <ChevronRight size={14} /></button>
@@ -591,18 +626,17 @@ export const CockpitView: React.FC = () => {
   /* ------------------------------------------------------------------------ */
   const actionItems: ActionItem[] = [
     ...scopedBookings
-      .filter((b) => b.status === 'Pendiente aprobación')
+      .filter((b) => b.status === 'Pendiente Socio Local')
       .map((b) => ({
         id: `bk-${b.id}`,
         cat: 'operativa' as const,
         center: b.center,
-        title: `Reserva externa: ${b.room}`,
-        meta: `${b.requester} · ${b.date} ${b.slot}`,
+        title: `Acceso pendiente: ${b.room}`,
+        meta: `${b.requester} (${b.requesterType}) · Pendiente Socio Local`,
         renderActions: () => (
-          <div style={{ display: 'flex', gap: 5 }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => resolveBooking(b.id, 'Aprobada')}><Check size={12} /> Aprobar</button>
-            <button type="button" className="btn btn-sm" onClick={() => resolveBooking(b.id, 'Rechazada')} aria-label="Rechazar"><X size={12} /></button>
-          </div>
+          <button type="button" className="btn btn-sm" onClick={() => setPage('ops')}>
+            Ver acceso
+          </button>
         ),
       })),
     ...scopedMentors

@@ -57,7 +57,7 @@ export interface RolePermissions {
 
 export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
   'Super Admin': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community', 'settings'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community', 'perks', 'settings'],
     canCreate: true,
     canEditStartups: true,
     canConfigure: true,
@@ -68,7 +68,7 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     shortSummary: 'Administración global de plataforma: único perfil con acceso a Configuración, colores, mínimos y catálogos.',
   },
   'Director de Proyecto': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community', 'perks'],
     canCreate: true,
     canEditStartups: true,
     canConfigure: false,
@@ -76,7 +76,7 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     canSignActas: true,
     canValidateActas: true,
     canManageOps: true,
-    shortSummary: 'Dirección global de los 4 centros: dashboard de mentorías, validación de actas, startups, ventajas y presupuesto.',
+    shortSummary: 'Dirección global de los 4 centros: dashboard de mentorías, validación de actas, startups, control de acceso a espacios, comunidad, ventajas y presupuesto.',
   },
   'Director de Nodo': {
     allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops'],
@@ -87,14 +87,14 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     canSignActas: true,
     canValidateActas: false,
     canManageOps: true,
-    shortSummary: 'Gestiona su centro: altas, cambios en fichas, agenda de mentorías y firma por sustitución.',
+    shortSummary: 'Gestiona su centro: altas, cambios en fichas, agenda de mentorías, control de acceso a espacios y firma por sustitución.',
   },
   'Mentor / Formador': {
     allowedPages: ['cockpit', 'mentoring', 'agenda', 'actas'],
     navLabels: {
       cockpit: 'Mi Escritorio',
       mentoring: 'Mi Agenda y Sesiones',
-      agenda: 'Eventos y Mis Talleres',
+      agenda: 'Eventos y Formaciones',
       actas: 'Mis Actas',
     },
     canCreate: false,
@@ -104,17 +104,19 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     canSignActas: true,
     canValidateActas: false,
     canManageOps: false,
-    shortSummary: 'Gestiona su disponibilidad, sus startups asignadas, videollamadas con transcripción, sus talleres/eventos y firma de actas.',
+    shortSummary: 'Gestiona su disponibilidad, sus startups asignadas, videollamadas con transcripción, sus formaciones impartidas, eventos y firma de actas.',
   },
   'Integrante de Startup': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'itinerary', 'community'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'spaces', 'itinerary', 'community', 'perks'],
     navLabels: {
       cockpit: 'Mi Espacio',
       startups: 'Mi Ficha y Mínimos',
       mentoring: 'Agendar Mentoría',
       agenda: 'Eventos y Formaciones',
+      spaces: 'Reservar Espacio',
       itinerary: 'Mi Itinerario',
-      community: 'Comunidad y Ventajas',
+      community: 'Comunidad',
+      perks: 'Ventajas (Perks)',
     },
     canCreate: false,
     canEditStartups: false,
@@ -124,11 +126,11 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     canSignActas: true,
     canValidateActas: false,
     canManageOps: false,
-    shortSummary: 'Edita los datos básicos de su startup, consulta cuánto le queda, agenda mentorías y firma.',
+    shortSummary: 'Edita los datos básicos de su startup, consulta cuánto le queda, agenda mentorías, solicita espacios, participa en comunidad, activa ventajas y firma.',
   },
   'Socio Local (Ayuntamiento)': {
-    allowedPages: ['cockpit'],
-    navLabels: { cockpit: 'Impacto Territorial' },
+    allowedPages: ['cockpit', 'spaces'],
+    navLabels: { cockpit: 'Impacto Territorial', spaces: 'Espacios y Solicitudes' },
     canCreate: false,
     canEditStartups: false,
     canConfigure: false,
@@ -136,7 +138,7 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     canSignActas: false,
     canValidateActas: false,
     canManageOps: false,
-    shortSummary: 'Solo lectura de indicadores agregados: startups, empleo y agenda.',
+    shortSummary: 'Indicadores agregados (0-PII), startups participantes sin progresión, agenda pública, creación de espacios y aprobación de solicitudes de reserva.',
   },
 };
 
@@ -145,11 +147,13 @@ export type HgnPage =
   | 'startups'
   | 'mentoring'
   | 'agenda'
+  | 'spaces'
   | 'itinerary'
   | 'actas'
   | 'ats'
   | 'ops'
   | 'community'
+  | 'perks'
   | 'settings';
 
 export interface FounderMember {
@@ -334,17 +338,34 @@ export interface ActaItem {
   subsanaciones: { date: string; author: string; reason: string }[];
 }
 
+export interface SpaceItem {
+  id: string;
+  name: string;
+  center: Center;
+  capacity: number;
+  equipment: string;
+  publicAllowed: boolean;
+  active: boolean;
+  createdBy: string;
+}
+
 export interface RoomBooking {
   id: string;
+  spaceId?: string;
   room: string;
   center: Center;
   date: string;
   slot: string;
   requester: string;
-  requesterType: 'Equipo / Startup / Mentor' | 'Entidad externa';
+  requesterEmail?: string;
+  requesterType: 'Startup del programa' | 'Solicitud web pública' | 'Equipo / Mentor';
+  purpose?: string;
   attendees: number;
   capacity: number;
-  status: 'Confirmada automáticamente' | 'Pendiente aprobación' | 'Aprobada' | 'Rechazada';
+  status: 'Pendiente Socio Local' | 'Aprobada' | 'Rechazada';
+  accessStatus: 'Acceso autorizado' | 'Pendiente de autorización' | 'Acceso denegado';
+  decidedBy?: string;
+  accessNote?: string;
   note: string;
 }
 
@@ -414,7 +435,7 @@ export interface StartupOkrItem {
   owner: string;
 }
 
-const STORAGE_KEY = 'hnodos_redesign_v6';
+const STORAGE_KEY = 'hnodos_redesign_v7';
 
 const INITIAL_CENTER_CONFIGS: Record<Center, CenterConfig> = {
   Agrotech: { name: 'Agrotech', city: 'El Ejido · Almería', color: OFFICIAL_CENTER_COLORS.Agrotech, goal: 4 },
@@ -860,9 +881,75 @@ const INITIAL_ACTAS: ActaItem[] = [
   },
 ];
 
+const INITIAL_SPACES: SpaceItem[] = [
+  { id: 'SP-01', name: 'Sala Invernadero Tech', center: 'Agrotech', capacity: 16, equipment: 'Pantalla 75", videoconferencia, pizarra', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-02', name: 'Laboratorio Sensórica', center: 'Agrotech', capacity: 10, equipment: 'Banco IoT, toma trifásica, proyector', publicAllowed: false, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-03', name: 'Auditorio El Ejido', center: 'Agrotech', capacity: 80, equipment: 'Megafonía, streaming, atril', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-04', name: 'Sala Bahía Digital', center: 'Logística', capacity: 20, equipment: 'Pantalla 65", videoconferencia', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-05', name: 'Aula Puerto 4.0', center: 'Logística', capacity: 28, equipment: 'Proyector HD, mesas modulares', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-06', name: 'Sala Consejo Algeciras', center: 'Logística', capacity: 12, equipment: 'Mesa de juntas, audio HD', publicAllowed: false, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-07', name: 'Sala El Banco XR', center: 'Videojuegos', capacity: 14, equipment: 'Visores XR, estación GPU, pantalla 4K', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-08', name: 'Cabina Motion Lab', center: 'Videojuegos', capacity: 6, equipment: 'Captura movimiento, croma verde', publicAllowed: false, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-09', name: 'Estudio Jaén Indie', center: 'Videojuegos', capacity: 24, equipment: 'Puestos coworking, proyector', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-10', name: 'Sala Smart Mobility', center: 'Movilidad', capacity: 18, equipment: 'Pantalla 75", videoconferencia, pizarra', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-11', name: 'Espacio Sandbox Urbano', center: 'Movilidad', capacity: 35, equipment: 'Zona exterior carga EV, carpa', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+  { id: 'SP-12', name: 'Aula Alhaurín', center: 'Movilidad', capacity: 22, equipment: 'Proyector, audio inalámbrico', publicAllowed: true, active: true, createdBy: 'Socio Local' },
+];
+
 const INITIAL_ROOMS: RoomBooking[] = [
-  { id: 'BK-01', room: 'Sala Invernadero Tech', center: 'Agrotech', date: '2026-12-22', slot: '10:00 - 11:30', requester: 'AgroSense IoT SL', requesterType: 'Equipo / Startup / Mentor', attendees: 6, capacity: 16, status: 'Confirmada automáticamente', note: 'Auto-confirmada (startup activa en franja libre).' },
-  { id: 'BK-02', room: 'Sala Bahía Digital', center: 'Logística', date: '2026-12-23', slot: '16:00 - 18:00', requester: 'Clúster Marítimo Andaluz', requesterType: 'Entidad externa', attendees: 15, capacity: 20, status: 'Pendiente aprobación', note: 'Entidad externa: requiere aprobación de Dirección de Nodo.' },
+  {
+    id: 'BK-01',
+    spaceId: 'SP-01',
+    room: 'Sala Invernadero Tech',
+    center: 'Agrotech',
+    date: '2026-12-28',
+    slot: '10:00 - 11:30',
+    requester: 'AgroSense IoT SL',
+    requesterEmail: 'contacto@example.com',
+    requesterType: 'Startup del programa',
+    purpose: 'Reunión técnica con cooperativa piloto.',
+    attendees: 6,
+    capacity: 16,
+    status: 'Aprobada',
+    accessStatus: 'Acceso autorizado',
+    decidedBy: 'Socio Local (Ayuntamiento)',
+    accessNote: 'Recoger llave en recepción a partir de las 09:45.',
+    note: 'Aprobada por Socio Local · Acceso autorizado.',
+  },
+  {
+    id: 'BK-02',
+    spaceId: 'SP-04',
+    room: 'Sala Bahía Digital',
+    center: 'Logística',
+    date: '2026-12-29',
+    slot: '16:00 - 18:00',
+    requester: 'Clúster Marítimo Andaluz',
+    requesterEmail: 'eventos@example.com',
+    requesterType: 'Solicitud web pública',
+    purpose: 'Mesa de trabajo sobre digitalización portuaria.',
+    attendees: 15,
+    capacity: 20,
+    status: 'Pendiente Socio Local',
+    accessStatus: 'Pendiente de autorización',
+    note: 'Pendiente de aceptación por parte del Socio Local.',
+  },
+  {
+    id: 'BK-03',
+    spaceId: 'SP-10',
+    room: 'Sala Smart Mobility',
+    center: 'Movilidad',
+    date: '2026-12-30',
+    slot: '11:30 - 13:00',
+    requester: 'VeloGrid Mobility',
+    requesterEmail: 'equipo@example.com',
+    requesterType: 'Startup del programa',
+    purpose: 'Presentación de resultados piloto urbano.',
+    attendees: 8,
+    capacity: 18,
+    status: 'Pendiente Socio Local',
+    accessStatus: 'Pendiente de autorización',
+    note: 'Pendiente de aceptación por parte del Socio Local.',
+  },
 ];
 
 const INITIAL_EVENTS: EventItem[] = [
@@ -886,7 +973,7 @@ const INITIAL_EVENTS: EventItem[] = [
   {
     id: 'FM-01',
     kind: 'Formación',
-    title: 'Taller: Go-to-Market B2B para cooperativas',
+    title: 'Go-to-Market B2B para cooperativas (Taller práctico)',
     center: 'Agrotech',
     modality: 'Híbrida',
     date: '2027-01-08 10:00',
@@ -984,7 +1071,7 @@ const INITIAL_EVENTS: EventItem[] = [
   {
     id: 'FM-05',
     kind: 'Formación',
-    title: 'Taller: Contratación pública y pilotos Sandbox urbano',
+    title: 'Contratación pública y pilotos Sandbox urbano (Taller práctico)',
     center: 'Movilidad',
     modality: 'Presencial',
     date: '2027-01-20 10:30',
@@ -1179,9 +1266,14 @@ interface HnodosContextValue {
   markPdfPreviewed: (id: string) => void;
   advanceActaLifecycle: (id: string, nextState: ActaLifecycleState) => { ok: boolean; reason?: string };
 
+  spaces: SpaceItem[];
+  addSpace: (payload: Omit<SpaceItem, 'id' | 'createdBy'>) => void;
+  toggleSpaceActive: (id: string) => void;
+  toggleSpacePublic: (id: string) => void;
+
   roomBookings: RoomBooking[];
-  createBooking: (b: Omit<RoomBooking, 'id' | 'status' | 'note'>) => void;
-  resolveBooking: (id: string, status: 'Aprobada' | 'Rechazada') => void;
+  createBooking: (b: Omit<RoomBooking, 'id' | 'status' | 'note' | 'accessStatus' | 'decidedBy' | 'accessNote'>) => RoomBooking;
+  resolveBooking: (id: string, status: 'Aprobada' | 'Rechazada', accessNote?: string) => void;
 
   events: EventItem[];
   registerForEvent: (eventId: string, participant: { name: string; email: string; profile: string; startupId?: string }) => void;
@@ -1238,6 +1330,7 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [mentors, setMentors] = useState<MentorItem[]>(saved?.mentors ?? INITIAL_MENTORS);
   const [sessions, setSessions] = useState<MentoringSession[]>(saved?.sessions ?? INITIAL_SESSIONS);
   const [actas, setActas] = useState<ActaItem[]>(saved?.actas ?? INITIAL_ACTAS);
+  const [spaces, setSpaces] = useState<SpaceItem[]>(saved?.spaces ?? INITIAL_SPACES);
   const [roomBookings, setRoomBookings] = useState<RoomBooking[]>(saved?.roomBookings ?? INITIAL_ROOMS);
   const [events, setEvents] = useState<EventItem[]>(saved?.events ?? INITIAL_EVENTS);
   const [retos, setRetos] = useState<RetoItem[]>(saved?.retos ?? INITIAL_RETOS);
@@ -1258,10 +1351,10 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ marcoPrograma, persons, applicants, startups, deliverables, mentors, sessions, actas, roomBookings, events, retos, apiOutbox, posts, perks, okrs, centerConfigs, programMinimums, convocatorias, catalogs })
+        JSON.stringify({ marcoPrograma, persons, applicants, startups, deliverables, mentors, sessions, actas, spaces, roomBookings, events, retos, apiOutbox, posts, perks, okrs, centerConfigs, programMinimums, convocatorias, catalogs })
       );
     } catch { /* ignore */ }
-  }, [marcoPrograma, persons, applicants, startups, deliverables, mentors, sessions, actas, roomBookings, events, retos, apiOutbox, posts, perks, okrs, centerConfigs, programMinimums, convocatorias, catalogs]);
+  }, [marcoPrograma, persons, applicants, startups, deliverables, mentors, sessions, actas, spaces, roomBookings, events, retos, apiOutbox, posts, perks, okrs, centerConfigs, programMinimums, convocatorias, catalogs]);
 
   const notify = (msg: string) => setToast(msg);
   const today = () => '21/12/2026';
@@ -1834,17 +1927,59 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { ok: true };
   };
 
-  const createBooking = (b: Omit<RoomBooking, 'id' | 'status' | 'note'>) => {
-    const internal = b.requesterType === 'Equipo / Startup / Mentor' && b.attendees <= b.capacity;
-    const status: RoomBooking['status'] = internal ? 'Confirmada automáticamente' : 'Pendiente aprobación';
-    const note = internal ? 'Auto-confirmada (solicitante interno y aforo correcto).' : 'Requiere aprobación de Dirección de Nodo.';
-    setRoomBookings((prev) => [{ id: `BK-${Date.now().toString().slice(-3)}`, ...b, status, note }, ...prev]);
-    notify(`Reserva en ${b.room}: ${status}.`);
+  const addSpace: HnodosContextValue['addSpace'] = (payload) => {
+    const next: SpaceItem = {
+      id: `SP-${Date.now().toString().slice(-4)}`,
+      ...payload,
+      createdBy: 'Socio Local',
+    };
+    setSpaces((prev) => [next, ...prev]);
+    notify(`Espacio "${next.name}" creado en ${next.center}.`);
   };
 
-  const resolveBooking = (id: string, status: 'Aprobada' | 'Rechazada') => {
-    setRoomBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
-    notify(`Reserva ${id} marcada como ${status}.`);
+  const toggleSpaceActive = (id: string) => {
+    setSpaces((prev) => prev.map((s) => (s.id === id ? { ...s, active: !s.active } : s)));
+    notify('Disponibilidad del espacio actualizada.');
+  };
+
+  const toggleSpacePublic = (id: string) => {
+    setSpaces((prev) => prev.map((s) => (s.id === id ? { ...s, publicAllowed: !s.publicAllowed } : s)));
+    notify('Visibilidad pública del espacio actualizada.');
+  };
+
+  const createBooking: HnodosContextValue['createBooking'] = (b) => {
+    const created: RoomBooking = {
+      id: `BK-${Date.now().toString().slice(-4)}`,
+      ...b,
+      status: 'Pendiente Socio Local',
+      accessStatus: 'Pendiente de autorización',
+      note: 'Solicitud enviada al Socio Local para revisión y autorización de acceso.',
+    };
+    setRoomBookings((prev) => [created, ...prev]);
+    notify(`Solicitud enviada al Socio Local (${b.room} · ${b.center}).`);
+    return created;
+  };
+
+  const resolveBooking = (id: string, status: 'Aprobada' | 'Rechazada', accessNote?: string) => {
+    const cleanNote = accessNote?.trim();
+    const isOk = status === 'Aprobada';
+    setRoomBookings((prev) =>
+      prev.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              status,
+              accessStatus: isOk ? 'Acceso autorizado' : 'Acceso denegado',
+              decidedBy: 'Socio Local (Ayuntamiento)',
+              accessNote: cleanNote || (isOk ? 'Acceso autorizado por Socio Local.' : 'Solicitud denegada por disponibilidad del centro.'),
+              note: isOk
+                ? `Aprobada por Socio Local · Acceso autorizado${cleanNote ? ` (${cleanNote})` : ''}.`
+                : `Rechazada por Socio Local · Sin autorización de acceso${cleanNote ? ` (${cleanNote})` : ''}.`,
+            }
+          : b
+      )
+    );
+    notify(`Solicitud ${id}: ${isOk ? 'aprobada (acceso autorizado)' : 'rechazada (acceso denegado)'}.`);
   };
 
   const registerForEvent: HnodosContextValue['registerForEvent'] = (eventId, participant) => {
@@ -2061,6 +2196,7 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMentors(INITIAL_MENTORS);
     setSessions(INITIAL_SESSIONS);
     setActas(INITIAL_ACTAS);
+    setSpaces(INITIAL_SPACES);
     setRoomBookings(INITIAL_ROOMS);
     setEvents(INITIAL_EVENTS);
     setRetos(INITIAL_RETOS);
@@ -2091,6 +2227,7 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         mentors, addMentorPerson, updateMentor, assignMentor, validateMentor, toggleCalendarSync, toggleAvailabilitySlot,
         sessions, bookSession, rescheduleSession, markLateNoShowSession, sendSessionReminder, toggleSessionAutoReminder, approveSessionBilling, finishSessionAndCreateActa, rateSession,
         actas, signActa, validateActa, addSubsanacion, saveInAppActaForm, markPdfPreviewed, advanceActaLifecycle,
+        spaces, addSpace, toggleSpaceActive, toggleSpacePublic,
         roomBookings, createBooking, resolveBooking,
         events, registerForEvent, createEvent, checkInAttendee, sendEventSurvey,
         retos, updateRetoAppStatus,

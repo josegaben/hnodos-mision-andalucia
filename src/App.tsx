@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronRight,
   FileSignature,
+  Gift,
   Home,
   MessageSquare,
   Plus,
@@ -35,6 +36,7 @@ import { MentoringVideoView } from './views/MentoringVideoView';
 import { CenterAgendaView } from './views/CenterAgendaView';
 import { ActasFirmaView } from './views/ActasFirmaView';
 import { CenterOpsView } from './views/CenterOpsView';
+import { SpacesView } from './views/SpacesView';
 import { CommunityPerksView } from './views/CommunityPerksView';
 import { SettingsConfigView } from './views/SettingsConfigView';
 import { CommandPalette } from './components/CommandPalette';
@@ -68,6 +70,7 @@ const Shell: React.FC = () => {
     toast,
     clearToast,
     actas,
+    roomBookings,
     apiOutbox,
     resetDemo,
   } = useHnodos();
@@ -94,6 +97,7 @@ const Shell: React.FC = () => {
       : 'Super Admin';
 
   const pendingActas = actas.filter((a) => a.lifecycleState !== 'Validada' && a.lifecycleState !== 'Cerrada').length;
+  const pendingSpacesCount = roomBookings.filter((b) => b.status === 'Pendiente Socio Local').length;
   const apiErrors = apiOutbox.filter((o) => o.status === 'Error').length;
 
   useEffect(() => {
@@ -118,11 +122,13 @@ const Shell: React.FC = () => {
     { id: 'startups', label: 'Startups', icon: <Rocket size={15} />, group: 'main' },
     { id: 'mentoring', label: 'Mentorías', icon: <Video size={15} />, group: 'main' },
     { id: 'agenda', label: 'Eventos y formaciones', icon: <CalendarDays size={15} />, group: 'main' },
+    { id: 'spaces', label: 'Espacios y solicitudes', icon: <Building2 size={15} />, badge: role === 'Socio Local (Ayuntamiento)' ? pendingSpacesCount : undefined, group: 'main' },
     { id: 'itinerary', label: 'Itinerario', icon: <Bot size={15} />, group: 'main' },
     { id: 'actas', label: 'Actas y documentación', icon: <FileSignature size={15} />, badge: pendingActas, group: 'manage' },
     { id: 'ats', label: 'Candidaturas', icon: <UserPlus size={15} />, group: 'manage' },
     { id: 'ops', label: 'Operativa de centros', icon: <Building2 size={15} />, badge: apiErrors, group: 'manage' },
-    { id: 'community', label: 'Comunidad y ventajas', icon: <MessageSquare size={15} />, group: 'manage' },
+    { id: 'community', label: 'Comunidad', icon: <MessageSquare size={15} />, group: 'manage' },
+    { id: 'perks', label: 'Ventajas (Perks)', icon: <Gift size={15} />, group: 'manage' },
     { id: 'settings', label: 'Configuración', icon: <Settings size={15} />, group: 'manage' },
   ];
 
@@ -343,11 +349,13 @@ const Shell: React.FC = () => {
             {page === 'startups' && <StartupsKpiView />}
             {page === 'mentoring' && <MentoringVideoView />}
             {page === 'agenda' && <CenterAgendaView />}
+            {page === 'spaces' && <SpacesView />}
             {page === 'itinerary' && <ItineraryAiView />}
             {page === 'actas' && <ActasFirmaView />}
             {page === 'ats' && <SelectionAtsView />}
             {page === 'ops' && <CenterOpsView />}
-            {page === 'community' && <CommunityPerksView />}
+            {page === 'community' && <CommunityPerksView mode="comunidad" />}
+            {page === 'perks' && <CommunityPerksView mode="perks" />}
             {page === 'settings' && <SettingsConfigView />}
           </main>
         </div>

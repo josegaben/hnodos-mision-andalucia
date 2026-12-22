@@ -89,7 +89,7 @@ export const CenterAgendaView: React.FC = () => {
   const filterTabs: { id: KindFilter; label: string }[] = isMentor
     ? [
         { id: 'Todos', label: `Todos (${scopedBase.length})` },
-        { id: 'Imparto', label: `Imparto yo (${ownCount})` },
+        { id: 'Imparto', label: `Formaciones que imparto (${ownCount})` },
         { id: 'Evento', label: `Eventos para asistir (${eventsCount})` },
       ]
     : [
@@ -103,14 +103,14 @@ export const CenterAgendaView: React.FC = () => {
       <div className="section-head" style={{ alignItems: 'center' }}>
         <div>
           <h1 style={{ fontSize: '1.7rem', fontWeight: 700 }}>
-            {isMentor ? 'Eventos y mis talleres' : 'Eventos y formaciones'}
+            Eventos y formaciones
           </h1>
           <p>
             {isMentor
-              ? `Lo que impartes y eventos de tu centro (${userCenter}) por si deseas asistir.`
+              ? `Formaciones que impartes y eventos de tu centro (${userCenter}) por si deseas asistir.`
               : userCenter && onlyMyCenter
               ? `Actividades de tu centro (${userCenter}).`
-              : 'Calendario de talleres, formaciones y encuentros de la red.'}
+              : 'Calendario de formaciones (incluidos talleres) y eventos de la red.'}
           </p>
         </div>
 
