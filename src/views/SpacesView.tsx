@@ -34,15 +34,14 @@ export const SpacesView: React.FC = () => {
   const isSocioLocal = role === 'Socio Local (Ayuntamiento)';
   const myStartup = startups[0];
 
-  /* ---- Estado Socio Local ---- */
+  /* ---- Estado Socio Local (siempre limitado a SU propio centro) ---- */
+  const socioCenter: Center = centerFilter === 'Todos' ? 'Agrotech' : centerFilter;
   const [socioTab, setSocioTab] = useState<'solicitudes' | 'espacios'>('solicitudes');
   const [statusFilter, setStatusFilter] = useState<'Todas' | RoomBooking['status']>('Todas');
-  const [localCenterFilter, setLocalCenterFilter] = useState<'Todos' | Center>(centerFilter);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   const [createOpen, setCreateOpen] = useState(false);
   const [spName, setSpName] = useState('');
-  const [spCenter, setSpCenter] = useState<Center>(centerFilter === 'Todos' ? 'Agrotech' : centerFilter);
   const [spCapacity, setSpCapacity] = useState(20);
   const [spEquip, setSpEquip] = useState('');
   const [spPublic, setSpPublic] = useState(true);
@@ -61,16 +60,16 @@ export const SpacesView: React.FC = () => {
 
   if (isSocioLocal) {
     const pendingCount = roomBookings.filter(
-      (b) => b.status === 'Pendiente Socio Local' && (localCenterFilter === 'Todos' || b.center === localCenterFilter)
+      (b) => b.status === 'Pendiente Socio Local' && b.center === socioCenter
     ).length;
 
     const visibleBookings = roomBookings.filter((b) => {
-      if (localCenterFilter !== 'Todos' && b.center !== localCenterFilter) return false;
+      if (b.center !== socioCenter) return false;
       if (statusFilter !== 'Todas' && b.status !== statusFilter) return false;
       return true;
     });
 
-    const visibleSpaces = spaces.filter((s) => localCenterFilter === 'Todos' || s.center === localCenterFilter);
+    const visibleSpaces = spaces.filter((s) => s.center === socioCenter);
 
     return (
       <div style={{ display: 'grid', gap: '1.4rem' }}>
@@ -80,7 +79,7 @@ export const SpacesView: React.FC = () => {
               <Building2 size={20} color="#00AADD" /> Espacios y Solicitudes de Reserva
             </h2>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.81rem', color: 'var(--text-muted)' }}>
-              Crea los espacios disponibles de cada sede y acepta o rechaza las solicitudes enviadas por startups y desde la web pública.
+              Crea los espacios disponibles de tu sede ({socioCenter}) y acepta o rechaza sus solicitudes de reserva.
             </p>
           </div>
           <ObsidianSegmentedControl
@@ -95,16 +94,11 @@ export const SpacesView: React.FC = () => {
           />
         </div>
 
-        {/* Filtro por centro */}
+        {/* Sede asignada fija (solo su centro) */}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button type="button" className={`btn btn-sm ${localCenterFilter === 'Todos' ? 'btn-dark' : ''}`} onClick={() => setLocalCenterFilter('Todos')}>Todos los centros</button>
-            {CENTERS.map((c) => (
-              <button key={c} type="button" className="btn btn-sm" style={localCenterFilter === c ? centerPillStyle(c) : undefined} onClick={() => setLocalCenterFilter(c)}>
-                <span style={centerDotStyle(c, 6)} /> {c}
-              </button>
-            ))}
-          </div>
+          <span className="pill" style={{ ...centerPillStyle(socioCenter), padding: '0.28rem 0.7rem', fontSize: '0.76rem' }}>
+            <span style={centerDotStyle(socioCenter, 6)} /> Solo tu centro: {socioCenter}
+          </span>
           {socioTab === 'espacios' && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
               <Plus size={13} /> Crear espacio
@@ -279,7 +273,7 @@ export const SpacesView: React.FC = () => {
                 if (!spName.trim() || !spEquip.trim()) return;
                 addSpace({
                   name: spName.trim(),
-                  center: spCenter,
+                  center: socioCenter,
                   capacity: Math.max(1, spCapacity),
                   equipment: spEquip.trim(),
                   publicAllowed: spPublic,
@@ -309,10 +303,8 @@ export const SpacesView: React.FC = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '0.7rem' }}>
                 <label style={{ display: 'grid', gap: 4, fontSize: '0.74rem', fontWeight: 600 }}>
-                  Centro *
-                  <select className="select" value={spCenter} onChange={(e) => setSpCenter(e.target.value as Center)}>
-                    {CENTERS.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  Centro
+                  <input className="input" value={socioCenter} readOnly style={{ background: '#f8fafc' }} />
                 </label>
                 <label style={{ display: 'grid', gap: 4, fontSize: '0.74rem', fontWeight: 600 }}>
                   Aforo *

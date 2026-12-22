@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Search,
   Settings,
-  UserPlus,
   Users,
   Video,
   X,
@@ -29,7 +28,6 @@ import {
 } from './context/HnodosContext';
 import { CockpitView } from './views/CockpitView';
 import { StakeholderPortalView } from './views/StakeholderPortalView';
-import { SelectionAtsView } from './views/SelectionAtsView';
 import { ItineraryAiView } from './views/ItineraryAiView';
 import { StartupsKpiView } from './views/StartupsKpiView';
 import { MentoringVideoView } from './views/MentoringVideoView';
@@ -133,7 +131,6 @@ const Shell: React.FC = () => {
     { id: 'spaces', label: 'Espacios y solicitudes', icon: <Building2 size={15} />, badge: role === 'Socio Local (Ayuntamiento)' ? pendingSpacesCount : undefined, group: 'main' },
     { id: 'itinerary', label: 'Itinerario', icon: <Bot size={15} />, group: 'main' },
     { id: 'actas', label: 'Actas y documentación', icon: <FileSignature size={15} />, badge: pendingActas, group: 'manage' },
-    { id: 'ats', label: 'Candidaturas', icon: <UserPlus size={15} />, group: 'manage' },
     { id: 'ops', label: 'Operativa de centros', icon: <Building2 size={15} />, badge: apiErrors, group: 'manage' },
     { id: 'community', label: 'Comunidad', icon: <MessageSquare size={15} />, group: 'manage' },
     { id: 'perks', label: 'Ventajas (Perks)', icon: <Gift size={15} />, group: 'manage' },
@@ -360,7 +357,6 @@ const Shell: React.FC = () => {
             {page === 'spaces' && <SpacesView />}
             {page === 'itinerary' && <ItineraryAiView />}
             {page === 'actas' && <ActasFirmaView />}
-            {page === 'ats' && <SelectionAtsView />}
             {page === 'ops' && <CenterOpsView />}
             {page === 'community' && <CommunityPerksView mode="comunidad" />}
             {page === 'perks' && <CommunityPerksView mode="perks" />}

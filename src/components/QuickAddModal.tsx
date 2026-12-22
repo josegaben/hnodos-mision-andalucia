@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import {
-  ApplicantItem,
   CONVOCATORIAS_LIST,
   Center,
   ConvocatoriaOpt,
@@ -10,10 +9,10 @@ import {
   useHnodos,
 } from '../context/HnodosContext';
 
-type QuickTab = 'startup' | 'session' | 'mentor' | 'applicant';
+type QuickTab = 'startup' | 'session' | 'mentor';
 
 export const QuickAddModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
-  const { startups, mentors, createStartup, bookSession, addMentorPerson, addApplicant } = useHnodos();
+  const { startups, mentors, createStartup, bookSession, addMentorPerson } = useHnodos();
   const [tab, setTab] = useState<QuickTab>('startup');
   const [err, setErr] = useState<string | null>(null);
 
@@ -45,13 +44,6 @@ export const QuickAddModal: React.FC<{ open: boolean; onClose: () => void }> = (
   const [mDni, setMDni] = useState('');
   const [mAlsoDir, setMAlsoDir] = useState(false);
 
-  // Candidatura
-  const [aName, setAName] = useState('');
-  const [aCenter, setACenter] = useState<Center>('Agrotech');
-  const [aCity, setACity] = useState('');
-  const [aProgram, setAProgram] = useState<ApplicantItem['program']>('Incubación');
-  const [aSummary, setASummary] = useState('');
-
   if (!open) return null;
 
   const switchTab = (next: QuickTab) => {
@@ -79,7 +71,6 @@ export const QuickAddModal: React.FC<{ open: boolean; onClose: () => void }> = (
             { id: 'startup', label: 'Startup' },
             { id: 'session', label: 'Mentoría / Sesión' },
             { id: 'mentor', label: 'Mentor / Persona' },
-            { id: 'applicant', label: 'Candidatura' },
           ] as const).map((it) => (
             <button
               key={it.id}
@@ -243,36 +234,6 @@ export const QuickAddModal: React.FC<{ open: boolean; onClose: () => void }> = (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn" onClick={onClose}>Cancelar</button>
               <button type="submit" className="btn btn-primary">Guardar Mentor / Persona</button>
-            </div>
-          </form>
-        )}
-
-        {tab === 'applicant' && (
-          <form
-            style={{ display: 'grid', gap: '0.75rem' }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!aName.trim()) { setErr('Indica el nombre del proyecto.'); return; }
-              addApplicant({ name: aName, center: aCenter, city: aCity, program: aProgram, summary: aSummary });
-              setAName(''); setACity(''); setASummary(''); setErr(null);
-              onClose();
-            }}
-          >
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <input className="input" placeholder="Nombre del proyecto *" value={aName} onChange={(e) => setAName(e.target.value)} required />
-              <select className="select" value={aCenter} onChange={(e) => setACenter(e.target.value as Center)}>
-                <option>Agrotech</option><option>Logística</option><option>Videojuegos</option><option>Movilidad</option>
-              </select>
-              <input className="input" placeholder="Ciudad / Provincia" value={aCity} onChange={(e) => setACity(e.target.value)} />
-              <select className="select" value={aProgram} onChange={(e) => setAProgram(e.target.value as ApplicantItem['program'])}>
-                <option>Incubación</option><option>Aceleración</option><option>Alto Rendimiento</option>
-              </select>
-            </div>
-            <textarea className="textarea" rows={3} placeholder="Resumen breve de la propuesta..." value={aSummary} onChange={(e) => setASummary(e.target.value)} />
-            {err && <div className="pill pill-ko" style={{ borderRadius: 8, padding: '0.45rem 0.7rem', whiteSpace: 'normal' }}><AlertTriangle size={13} /> {err}</div>}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-              <button type="submit" className="btn btn-primary">Guardar Candidatura</button>
             </div>
           </form>
         )}

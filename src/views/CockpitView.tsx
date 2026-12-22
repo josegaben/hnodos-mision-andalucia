@@ -14,7 +14,6 @@ import {
   MessageSquare,
   RefreshCw,
   Rocket,
-  UserPlus,
   Video,
 } from 'lucide-react';
 import { Center, ENCARGO_BUDGET_EUR, useHnodos } from '../context/HnodosContext';
@@ -67,7 +66,6 @@ export const CockpitView: React.FC = () => {
     actas,
     sessions,
     mentors,
-    applicants,
     roomBookings,
     events,
     deliverables,
@@ -107,7 +105,6 @@ export const CockpitView: React.FC = () => {
     (s) => !s.isAlumni && s.minimums.mentoriasDone < Math.max(1, s.minimums.mentoriasReq - 2)
   );
   const pendingActasList = scopedActas.filter((a) => a.lifecycleState !== 'Validada' && a.lifecycleState !== 'Cerrada');
-  const totalJobs = scopedStartups.reduce((a, s) => a + s.jobs, 0);
   const mentorRateMap = new Map(mentors.map((m) => [m.name, m.rateEur]));
   const totalSpent = sessions
     .filter((s) => s.billingStatus === 'Facturado' || s.billingStatus === 'Listo facturar')
@@ -118,32 +115,33 @@ export const CockpitView: React.FC = () => {
   /*  1. SOCIO LOCAL (AYUNTAMIENTO)                                           */
   /* ------------------------------------------------------------------------ */
   if (role === 'Socio Local (Ayuntamiento)') {
-    const scopeLabel = centerFilter === 'Todos' ? 'Red de 4 centros' : `Centro ${centerFilter} · ${centerConfigs[centerFilter].city}`;
+    const socioCenter: Center = centerFilter === 'Todos' ? 'Agrotech' : centerFilter;
+    const socioStartups = startups.filter((s) => s.center === socioCenter);
+    const socioEvents = events.filter((e) => e.center === socioCenter);
+    const socioBookings = roomBookings.filter((r) => r.center === socioCenter);
+    const socioJobs = socioStartups.reduce((a, s) => a + s.jobs, 0);
+    const socioPendingBookings = socioBookings.filter((b) => b.status === 'Pendiente Socio Local').length;
+    const scopeLabel = `Centro ${socioCenter} · ${centerConfigs[socioCenter].city}`;
     return (
       <div style={{ display: 'grid', gap: '2rem' }}>
         <div className="section-head">
           <div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Impacto territorial</h1>
-            <p>{scopeLabel} · Indicadores agregados sin datos personales.</p>
+            <p>{scopeLabel} · Solo tu centro · Indicadores agregados sin datos personales.</p>
           </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" className={`btn btn-sm ${centerFilter === 'Todos' ? 'btn-dark' : ''}`} onClick={() => setCenterFilter('Todos')}>Todos</button>
-            {CENTERS.map((c) => (
-              <button key={c} type="button" className="btn btn-sm" style={centerFilter === c ? centerPillStyle(c) : undefined} onClick={() => setCenterFilter(c)}>
-                <span style={centerDotStyle(c, 6)} /> {c}
-              </button>
-            ))}
-          </div>
+          <span className="pill" style={{ ...centerPillStyle(socioCenter), padding: '0.32rem 0.72rem', fontSize: '0.78rem' }}>
+            <span style={centerDotStyle(socioCenter, 7)} /> {socioCenter} · {centerConfigs[socioCenter].city}
+          </span>
         </div>
 
         <div className="clean-metrics-row">
-          <div className="clean-metric"><span className="clean-metric-label">Startups activas</span><span className="clean-metric-value">{scopedStartups.length}</span><span className="clean-metric-sub">En seguimiento</span></div>
-          <div className="clean-metric"><span className="clean-metric-label">Empleos creados</span><span className="clean-metric-value">+{totalJobs}</span><span className="clean-metric-sub">Puestos cualificados</span></div>
-          <div className="clean-metric"><span className="clean-metric-label">Eventos y formaciones</span><span className="clean-metric-value">{scopedEvents.length}</span><span className="clean-metric-sub">Agenda del periodo</span></div>
-          <div className="clean-metric"><span className="clean-metric-label">Solicitudes de espacio</span><span className="clean-metric-value">{scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length}</span><span className="clean-metric-sub">Pendientes de revisar</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Startups activas</span><span className="clean-metric-value">{socioStartups.length}</span><span className="clean-metric-sub">En seguimiento</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Empleos creados</span><span className="clean-metric-value">+{socioJobs}</span><span className="clean-metric-sub">Puestos cualificados</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Eventos y formaciones</span><span className="clean-metric-value">{socioEvents.length}</span><span className="clean-metric-sub">Agenda del periodo</span></div>
+          <div className="clean-metric"><span className="clean-metric-label">Solicitudes de espacio</span><span className="clean-metric-value">{socioPendingBookings}</span><span className="clean-metric-sub">Pendientes de revisar</span></div>
         </div>
 
-        {scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length > 0 && (
+        {socioPendingBookings > 0 && (
           <div
             style={{
               border: '1px solid #bae6fd',
@@ -160,7 +158,7 @@ export const CockpitView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.84rem', color: '#0c4a6e' }}>
               <Building2 size={18} color="#0284c7" />
               <span>
-                Tienes <strong>{scopedBookings.filter((b) => b.status === 'Pendiente Socio Local').length} solicitud(es) de reserva de espacios</strong> pendiente(s) de aceptación.
+                Tienes <strong>{socioPendingBookings} solicitud(es) de reserva de espacios</strong> pendiente(s) de aceptación.
               </span>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setPage('spaces')}>
@@ -176,11 +174,11 @@ export const CockpitView: React.FC = () => {
               <p>Relación de empresas vinculadas al centro (sin métricas internas ni progresión)</p>
             </div>
             <span className="mono" style={{ fontSize: '0.74rem', color: '#6e6e73' }}>
-              {scopedStartups.length} {scopedStartups.length === 1 ? 'startup' : 'startups'}
+              {socioStartups.length} {socioStartups.length === 1 ? 'startup' : 'startups'}
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
-            {scopedStartups.map((st) => (
+            {socioStartups.map((st) => (
               <div
                 key={st.id}
                 style={{
@@ -261,10 +259,10 @@ export const CockpitView: React.FC = () => {
           </div>
 
           {socioViewMode === 'calendario' ? (
-            <AgendaCalendar events={scopedEvents} readOnly />
+            <AgendaCalendar events={socioEvents} readOnly />
           ) : (
             <div className="showcase-grid">
-              {scopedEvents.slice(0, 6).map((ev) => {
+              {socioEvents.slice(0, 6).map((ev) => {
                 const dt = splitEventDate(ev.date);
                 const hex = CENTER_PALETTE[ev.center].main;
                 return (
@@ -925,11 +923,11 @@ export const CockpitView: React.FC = () => {
               <button type="button" className="directory-index-row" onClick={() => setPage('actas')}>
                 <FileSignature size={15} color="#52525b" /> <span>Actas</span> <span className="mono" style={{ color: '#96969b', fontSize: '0.74rem' }}>{actas.length}</span>
               </button>
-              <button type="button" className="directory-index-row" onClick={() => setPage('ats')}>
-                <UserPlus size={15} color="#52525b" /> <span>Candidaturas</span> <span className="mono" style={{ color: '#96969b', fontSize: '0.74rem' }}>{applicants.length}</span>
+              <button type="button" className="directory-index-row" onClick={() => setPage('community')}>
+                <MessageSquare size={15} color="#52525b" /> <span>Comunidad</span> <ChevronRight size={13} color="#96969b" />
               </button>
               <button type="button" className="directory-index-row" onClick={() => setPage('ops')}>
-                <Building2 size={15} color="#52525b" /> <span>Salas</span> <span className="mono" style={{ color: '#96969b', fontSize: '0.74rem' }}>{roomBookings.length}</span>
+                <Building2 size={15} color="#52525b" /> <span>Espacios</span> <span className="mono" style={{ color: '#96969b', fontSize: '0.74rem' }}>{roomBookings.length}</span>
               </button>
             </div>
           </div>

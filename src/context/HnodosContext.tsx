@@ -57,7 +57,7 @@ export interface RolePermissions {
 
 export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
   'Super Admin': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community', 'perks', 'settings'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ops', 'community', 'perks', 'settings'],
     canCreate: true,
     canEditStartups: true,
     canConfigure: true,
@@ -68,7 +68,7 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     shortSummary: 'Administración global de plataforma: único perfil con acceso a Configuración, colores, mínimos y catálogos.',
   },
   'Director de Proyecto': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops', 'community', 'perks'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ops', 'community', 'perks'],
     canCreate: true,
     canEditStartups: true,
     canConfigure: false,
@@ -79,7 +79,7 @@ export const ROLE_CONFIG: Record<HgnRole, RolePermissions> = {
     shortSummary: 'Dirección global de los 4 centros: dashboard de mentorías, validación de actas, startups, control de acceso a espacios, comunidad, ventajas y presupuesto.',
   },
   'Director de Nodo': {
-    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ats', 'ops'],
+    allowedPages: ['cockpit', 'startups', 'mentoring', 'agenda', 'actas', 'ops'],
     canCreate: true,
     canEditStartups: true,
     canConfigure: false,
@@ -150,7 +150,6 @@ export type HgnPage =
   | 'spaces'
   | 'itinerary'
   | 'actas'
-  | 'ats'
   | 'ops'
   | 'community'
   | 'perks'
@@ -196,7 +195,8 @@ export interface KpiEntry {
 
 export interface DerivationItem {
   id: string;
-  destino: 'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta';
+  destino: 'Aceleración' | 'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta';
+  accion?: 'Añadir a programa' | 'Derivar';
   motivo: string;
   solicitadoPor: string;
   fecha: string;
@@ -435,7 +435,7 @@ export interface StartupOkrItem {
   owner: string;
 }
 
-const STORAGE_KEY = 'hnodos_redesign_v8';
+const STORAGE_KEY = 'hnodos_redesign_v9';
 
 const INITIAL_CENTER_CONFIGS: Record<Center, CenterConfig> = {
   Agrotech: { name: 'Agrotech', city: 'El Ejido · Almería', color: OFFICIAL_CENTER_COLORS.Agrotech, goal: 4 },
@@ -1227,7 +1227,7 @@ interface HnodosContextValue {
   promoteToAlumni: (id: string) => void;
   submitKpiCheckin: (startupId: string, entry: KpiEntry) => void;
   addAlumniMilestone: (startupId: string, stage: string, text: string) => void;
-  deriveStartup: (startupId: string, destino: DerivationItem['destino'], motivo: string) => void;
+  deriveStartup: (startupId: string, destino: DerivationItem['destino'], motivo: string, accion?: DerivationItem['accion']) => void;
   exportStartupToPimApi: (startupId: string) => void;
   generateDocFromTemplate: (startupId: string, templateName: string) => void;
   signGeneratedDoc: (startupId: string, docId: string) => void;
@@ -1603,16 +1603,27 @@ export const HnodosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     notify('Hito Alumni registrado.');
   };
 
-  const deriveStartup = (startupId: string, destino: DerivationItem['destino'], motivo: string) => {
+  const deriveStartup = (
+    startupId: string,
+    destino: DerivationItem['destino'],
+    motivo: string,
+    accion: DerivationItem['accion'] = 'Añadir a programa'
+  ) => {
     setStartups((prev) =>
       prev.map((s) =>
         s.id === startupId
-          ? { ...s, derivaciones: [{ id: `DER-${Date.now().toString().slice(-3)}`, destino, motivo, solicitadoPor: role, fecha: today() }, ...s.derivaciones] }
+          ? {
+              ...s,
+              derivaciones: [
+                { id: `PRG-${Date.now().toString().slice(-3)}`, destino, accion, motivo, solicitadoPor: role, fecha: today() },
+                ...s.derivaciones,
+              ],
+            }
           : s
       )
     );
     if (destino === 'Inversión (PIM)') exportStartupToPimApi(startupId);
-    else notify(`Startup derivada hacia ${destino}.`);
+    else notify(accion === 'Derivar' ? `Startup derivada hacia ${destino}.` : `Startup añadida al programa ${destino}.`);
   };
 
   const exportStartupToPimApi = (startupId: string) => {

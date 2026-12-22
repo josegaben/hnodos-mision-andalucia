@@ -73,10 +73,11 @@ const PORTAL_CARDS: PortalCard[] = [
     role: 'Socio Local (Ayuntamiento)',
     title: 'Socio Local (Ayuntamiento)',
     accent: '#00AADD',
-    badge: '0-PII · Espacios',
-    summary: 'Startups participantes sin progresión, agenda pública, creación de espacios y aprobación de reservas.',
+    badge: '0-PII · Solo tu centro',
+    summary: 'Startups participantes de tu centro (sin progresión), agenda pública, creación de espacios y aprobación de reservas.',
     cta: 'Entrar como Socio Local',
     icon: <Landmark size={20} color="#ffffff" />,
+    defaultCenter: 'Agrotech',
   },
 ];
 

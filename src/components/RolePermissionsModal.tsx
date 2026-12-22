@@ -19,7 +19,6 @@ const PAGE_NAMES: Record<HgnPage, string> = {
   spaces: 'Espacios',
   itinerary: 'Itinerario',
   actas: 'Actas',
-  ats: 'Candidaturas',
   ops: 'Centros',
   community: 'Comunidad',
   perks: 'Ventajas (Perks)',

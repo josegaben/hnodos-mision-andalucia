@@ -22,7 +22,7 @@ const CENTERS: Center[] = ['Agrotech', 'Logística', 'Videojuegos', 'Movilidad']
 interface DocRow {
   id: string;
   title: string;
-  category: 'Acta / Informe' | 'Documento Startup' | 'Expediente Mentor';
+  category: 'Acta / Informe' | 'Información Startup' | 'Expediente Mentor';
   entity: string;
   center: Center;
   date: string;
@@ -151,18 +151,28 @@ export const ActasFirmaView: React.FC = () => {
       },
     }));
 
-    const fromStartups: DocRow[] = startups.flatMap((s) =>
-      s.generatedDocs.map((d) => ({
+    const fromStartups: DocRow[] = startups.flatMap((s) => [
+      {
+        id: s.expediente,
+        title: `Ficha de información · ${s.name} (CIF ${s.cif} · IRL ${s.irl}/9 · MRR ${s.mrr.toLocaleString('es-ES')} €)`,
+        category: 'Información Startup' as const,
+        entity: `${s.program} · ${s.convocatoria}`,
+        center: s.center,
+        date: s.incorporationDate,
+        status: s.isAlumni ? 'Alumni' : s.docsSigned ? 'Activa · Verificada' : 'Activa',
+        ok: s.docsSigned,
+      },
+      ...s.generatedDocs.map((d) => ({
         id: d.id,
         title: d.templateName,
-        category: 'Documento Startup',
+        category: 'Información Startup' as const,
         entity: `${s.expediente} · ${s.name}`,
         center: s.center,
         date: d.createdAt,
         status: d.signed ? 'Firmado' : 'Borrador',
         ok: d.signed,
-      }))
-    );
+      })),
+    ]);
 
     const fromMentors: DocRow[] = mentors.flatMap((m) => [
       {
@@ -432,7 +442,7 @@ export const ActasFirmaView: React.FC = () => {
         <div className="card" style={{ display: 'grid', gap: '0.85rem', padding: '0.9rem 1rem' }}>
           {!isMentor && (
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-              {(['Todas', 'Acta / Informe', 'Documento Startup', 'Expediente Mentor'] as const).map((cat) => (
+              {(['Todas', 'Acta / Informe', 'Información Startup', 'Expediente Mentor'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"

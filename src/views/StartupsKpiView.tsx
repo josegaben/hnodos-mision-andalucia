@@ -141,7 +141,8 @@ export const StartupsKpiView: React.FC = () => {
   const [createErr, setCreateErr] = useState<string | null>(null);
 
   const [deriveOpen, setDeriveOpen] = useState(false);
-  const [deriveDest, setDeriveDest] = useState<'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta'>('Inversión (PIM)');
+  const [deriveDest, setDeriveDest] = useState<'Aceleración' | 'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta'>('Aceleración');
+  const [deriveAccion, setDeriveAccion] = useState<'Añadir a programa' | 'Derivar'>('Añadir a programa');
   const [deriveMotivo, setDeriveMotivo] = useState('');
 
   const exportJustification = () => {
@@ -414,7 +415,11 @@ export const StartupsKpiView: React.FC = () => {
                 <span className="pill" style={centerPillStyle(active.center)}><span style={centerDotStyle(active.center, 6)} /> {active.center}</span>
                 <span className="pill pill-info mono">{active.expediente}</span>
                 <span className="pill pill-slate mono">CIF {active.cif}</span>
+                <span className="pill pill-slate">{active.program}</span>
                 <span className="pill pill-slate">{active.convocatoria}</span>
+                {Array.from(new Set(active.derivaciones.map((d) => d.destino))).map((dest) => (
+                  <span key={dest} className="pill pill-ok" style={{ fontSize: '0.67rem' }}>+ {dest}</span>
+                ))}
                 {active.isAlumni && <span className="pill pill-purple"><GraduationCap size={11} /> Red Alumni</span>}
               </div>
               <h3 style={{ fontSize: '1.22rem', marginTop: 5 }}>{active.name}</h3>
@@ -437,7 +442,7 @@ export const StartupsKpiView: React.FC = () => {
               </button>
             )}
             {perms.canEditStartups && (
-              <button type="button" className="btn btn-sm" onClick={() => setDeriveOpen(true)}><ArrowRightLeft size={13} /> Derivar</button>
+              <button type="button" className="btn btn-sm" onClick={() => setDeriveOpen(true)}><ArrowRightLeft size={13} /> Añadir / Derivar</button>
             )}
             <ObsidianSegmentedControl
               layoutId="startup-detail-tabs"
@@ -802,17 +807,39 @@ export const StartupsKpiView: React.FC = () => {
 
       {deriveOpen && (
         <div className="backdrop backdrop-center" onClick={() => setDeriveOpen(false)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (!deriveMotivo.trim()) return; deriveStartup(active.id, deriveDest, deriveMotivo.trim()); setDeriveMotivo(''); setDeriveOpen(false); }}>
-            <h3>Derivar {active.name}</h3>
-            <select className="select" value={deriveDest} onChange={(e) => setDeriveDest(e.target.value as 'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta')}>
-              <option value="Inversión (PIM)">Inversión (PIM) — vía API REST</option>
-              <option value="Alto Rendimiento">Alto Rendimiento</option>
-              <option value="Innovación Abierta">Innovación Abierta</option>
-            </select>
-            <textarea className="textarea" rows={3} required placeholder="Motivo..." value={deriveMotivo} onChange={(e) => setDeriveMotivo(e.target.value)} />
+          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (!deriveMotivo.trim()) return; deriveStartup(active.id, deriveDest, deriveMotivo.trim(), deriveAccion); setDeriveMotivo(''); setDeriveOpen(false); }}>
+            <h3>Añadir a programa o derivar · {active.name}</h3>
+            <label style={{ display: 'grid', gap: 4, fontSize: '0.74rem', fontWeight: 600 }}>
+              Acción
+              <div style={{ display: 'flex', gap: 6 }}>
+                {(['Añadir a programa', 'Derivar'] as const).map((ac) => (
+                  <button
+                    key={ac}
+                    type="button"
+                    className={`btn btn-sm ${deriveAccion === ac ? 'btn-dark' : ''}`}
+                    onClick={() => setDeriveAccion(ac)}
+                  >
+                    {ac}
+                  </button>
+                ))}
+              </div>
+            </label>
+            <label style={{ display: 'grid', gap: 4, fontSize: '0.74rem', fontWeight: 600 }}>
+              Programa / destino
+              <select className="select" value={deriveDest} onChange={(e) => setDeriveDest(e.target.value as 'Aceleración' | 'Alto Rendimiento' | 'Inversión (PIM)' | 'Innovación Abierta')}>
+                <option value="Aceleración">Programa de Aceleración</option>
+                <option value="Alto Rendimiento">Alto Rendimiento</option>
+                <option value="Inversión (PIM)">Inversión (PIM) — vía API REST</option>
+                <option value="Innovación Abierta">Innovación Abierta</option>
+              </select>
+            </label>
+            <label style={{ display: 'grid', gap: 4, fontSize: '0.74rem', fontWeight: 600 }}>
+              Motivo / notas
+              <textarea className="textarea" rows={3} required placeholder="Indica el motivo o alcance..." value={deriveMotivo} onChange={(e) => setDeriveMotivo(e.target.value)} />
+            </label>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn" onClick={() => setDeriveOpen(false)}>Cancelar</button>
-              <button type="submit" className="btn btn-primary">Confirmar</button>
+              <button type="submit" className="btn btn-primary">{deriveAccion === 'Derivar' ? 'Confirmar derivación' : 'Añadir al programa'}</button>
             </div>
           </form>
         </div>
