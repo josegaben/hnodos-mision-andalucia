@@ -509,7 +509,12 @@ export const CockpitView: React.FC = () => {
   if (role === 'Mentor / Formador') {
     const activeMentor = mentors[0];
     const mySessions = activeMentor ? sessions.filter((s) => s.mentorName === activeMentor.name) : [];
-    const actasToSign = actas.filter((a) => !a.hasSignedEvidence && (!activeMentor || a.center === activeMentor.center));
+    const actasToSign = actas.filter(
+      (a) =>
+        !a.hasSignedEvidence &&
+        (a.kind === 'Mentoría' || a.kind === 'Formación') &&
+        (!activeMentor || a.center === activeMentor.center)
+    );
     const isOwnWorkshop = (ev: typeof events[number]) =>
       Boolean(activeMentor && (ev.trainer ?? '').toLowerCase() === activeMentor.name.toLowerCase());
     const mentorEvents = activeMentor

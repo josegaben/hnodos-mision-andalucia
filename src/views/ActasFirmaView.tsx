@@ -71,12 +71,16 @@ export const ActasFirmaView: React.FC = () => {
 
   const canValidate = ROLE_CONFIG[role].canValidateActas;
   const isMentor = role === 'Mentor / Formador';
-  const myMentorCenter = isMentor ? (mentors[0]?.center ?? 'Agrotech') : null;
+  const myMentor = isMentor ? (mentors[0] ?? null) : null;
+  const myMentorCenter = myMentor?.center ?? null;
 
   const baseScoped = useMemo(
     () =>
       actas.filter((a) => {
-        if (isMentor && myMentorCenter && a.center !== myMentorCenter) return false;
+        if (isMentor) {
+          if (myMentorCenter && a.center !== myMentorCenter) return false;
+          if (a.kind !== 'Mentoría' && a.kind !== 'Formación') return false;
+        }
         if (centerFilter !== 'Todos' && a.center !== centerFilter) return false;
         if (convocatoriaFilter !== 'Todas' && a.convocatoria !== convocatoriaFilter) return false;
         if (query.trim()) {
@@ -97,6 +101,41 @@ export const ActasFirmaView: React.FC = () => {
   const detailActa = detailActaId ? actas.find((a) => a.id === detailActaId) ?? null : null;
 
   const allDocs = useMemo<DocRow[]>(() => {
+    const mentorDocsOnly: DocRow[] = myMentor
+      ? [
+          {
+            id: `${myMentor.id}-CV`,
+            title: myMentor.cvFile,
+            category: 'Expediente Mentor',
+            entity: myMentor.name,
+            center: myMentor.center,
+            date: '2026',
+            status: myMentor.validationStatus,
+            ok: myMentor.validationStatus === 'Validado',
+          },
+          {
+            id: `${myMentor.id}-ANX`,
+            title: `${myMentor.titulacion} · ${myMentor.anexoValidacion}`,
+            category: 'Expediente Mentor',
+            entity: myMentor.name,
+            center: myMentor.center,
+            date: '2026',
+            status: myMentor.validationStatus,
+            ok: myMentor.validationStatus === 'Validado',
+          },
+        ]
+      : [];
+
+    if (isMentor) {
+      return mentorDocsOnly.filter((doc) => {
+        if (query.trim()) {
+          const hay = `${doc.id} ${doc.title} ${doc.entity} ${doc.category} ${doc.center}`.toLowerCase();
+          if (!hay.includes(query.trim().toLowerCase())) return false;
+        }
+        return true;
+      });
+    }
+
     const fromActas: DocRow[] = actas.map((a) => ({
       id: a.id,
       title: a.title,
@@ -149,7 +188,6 @@ export const ActasFirmaView: React.FC = () => {
     ]);
 
     return [...fromActas, ...fromStartups, ...fromMentors].filter((doc) => {
-      if (isMentor && myMentorCenter && doc.center !== myMentorCenter) return false;
       if (centerFilter !== 'Todos' && doc.center !== centerFilter) return false;
       if (docCatFilter !== 'Todas' && doc.category !== docCatFilter) return false;
       if (query.trim()) {
@@ -158,7 +196,7 @@ export const ActasFirmaView: React.FC = () => {
       }
       return true;
     });
-  }, [actas, startups, mentors, isMentor, myMentorCenter, centerFilter, docCatFilter, query, markPdfPreviewed]);
+  }, [actas, startups, mentors, isMentor, myMentor, centerFilter, docCatFilter, query, markPdfPreviewed]);
 
   return (
     <div style={{ display: 'grid', gap: '1.2rem' }}>
@@ -167,10 +205,12 @@ export const ActasFirmaView: React.FC = () => {
         <div className="section-head" style={{ alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '1.68rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 9 }}>
-              <FileSignature size={22} color="#111111" /> Actas y Documentación
+              <FileSignature size={22} color="#111111" /> {isMentor ? 'Mis Actas y Mi Documentación' : 'Actas y Documentación'}
             </h1>
             <p>
-              {canValidate
+              {isMentor
+                ? 'Firma electrónica de tus actas de mentoría y formación, y acceso a tu expediente de mentor.'
+                : canValidate
                 ? 'Repositorio completo de actas, acuerdos, evidencias de mentores y validación centralizada.'
                 : 'Consulta de actas, anexos, documentación del centro y firma electrónica.'}
             </p>
@@ -198,7 +238,7 @@ export const ActasFirmaView: React.FC = () => {
                 boxShadow: mainTab === 'actas' ? '0 1px 2px rgba(0,0,0,0.06)' : undefined,
               }}
             >
-              Actas de actividad ({baseScoped.length})
+              {isMentor ? `Mis actas (${baseScoped.length})` : `Actas de actividad (${baseScoped.length})`}
             </button>
             <button
               type="button"
@@ -218,7 +258,7 @@ export const ActasFirmaView: React.FC = () => {
                 gap: 5,
               }}
             >
-              <FolderOpen size={13} /> Toda la documentación ({allDocs.length})
+              <FolderOpen size={13} /> {isMentor ? `Mi documentación (${allDocs.length})` : `Toda la documentación (${allDocs.length})`}
             </button>
           </div>
 
@@ -390,27 +430,29 @@ export const ActasFirmaView: React.FC = () => {
       {/* TAB 2: TODA LA DOCUMENTACIÓN DEL PROGRAMA */}
       {mainTab === 'docs' && (
         <div className="card" style={{ display: 'grid', gap: '0.85rem', padding: '0.9rem 1rem' }}>
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            {(['Todas', 'Acta / Informe', 'Documento Startup', 'Expediente Mentor'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setDocCatFilter(cat)}
-                style={{
-                  border: 'none',
-                  background: docCatFilter === cat ? '#f1f1f3' : 'transparent',
-                  color: docCatFilter === cat ? '#111111' : '#6e6e73',
-                  fontWeight: docCatFilter === cat ? 600 : 500,
-                  fontSize: '0.76rem',
-                  padding: '0.26rem 0.62rem',
-                  borderRadius: 7,
-                  cursor: 'pointer',
-                }}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          {!isMentor && (
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              {(['Todas', 'Acta / Informe', 'Documento Startup', 'Expediente Mentor'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setDocCatFilter(cat)}
+                  style={{
+                    border: 'none',
+                    background: docCatFilter === cat ? '#f1f1f3' : 'transparent',
+                    color: docCatFilter === cat ? '#111111' : '#6e6e73',
+                    fontWeight: docCatFilter === cat ? 600 : 500,
+                    fontSize: '0.76rem',
+                    padding: '0.26rem 0.62rem',
+                    borderRadius: 7,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="table-wrap">
             <table className="table">

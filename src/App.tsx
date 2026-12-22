@@ -70,6 +70,7 @@ const Shell: React.FC = () => {
     toast,
     clearToast,
     actas,
+    mentors,
     roomBookings,
     apiOutbox,
     resetDemo,
@@ -96,7 +97,14 @@ const Shell: React.FC = () => {
       ? 'Socio Local'
       : 'Super Admin';
 
-  const pendingActas = actas.filter((a) => a.lifecycleState !== 'Validada' && a.lifecycleState !== 'Cerrada').length;
+  const pendingActas = actas.filter((a) => {
+    if (a.lifecycleState === 'Validada' || a.lifecycleState === 'Cerrada') return false;
+    if (role === 'Mentor / Formador') {
+      const mc = mentors[0]?.center;
+      return (!mc || a.center === mc) && (a.kind === 'Mentoría' || a.kind === 'Formación');
+    }
+    return true;
+  }).length;
   const pendingSpacesCount = roomBookings.filter((b) => b.status === 'Pendiente Socio Local').length;
   const apiErrors = apiOutbox.filter((o) => o.status === 'Error').length;
 
