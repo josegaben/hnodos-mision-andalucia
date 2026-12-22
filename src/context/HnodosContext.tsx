@@ -435,7 +435,7 @@ export interface StartupOkrItem {
   owner: string;
 }
 
-const STORAGE_KEY = 'hnodos_redesign_v7';
+const STORAGE_KEY = 'hnodos_redesign_v8';
 
 const INITIAL_CENTER_CONFIGS: Record<Center, CenterConfig> = {
   Agrotech: { name: 'Agrotech', city: 'El Ejido · Almería', color: OFFICIAL_CENTER_COLORS.Agrotech, goal: 4 },
@@ -1145,6 +1145,17 @@ const INITIAL_POSTS: CommunityPost[] = [
     content: '¿Alguien ha preparado dossier técnico para CDTI Neotec 2027?',
     likes: 7,
     createdAt: 'Ayer',
+    replies: [],
+  },
+  {
+    id: 'PST-3',
+    author: 'VeloGrid Mobility',
+    role: 'Startup · Movilidad',
+    center: 'Movilidad',
+    tag: 'Recurso',
+    content: 'Compartimos plantilla de presupuesto y cronograma para pilotos con ayuntamientos (sandbox urbano).',
+    likes: 12,
+    createdAt: 'Hace 2 días',
     replies: [],
   },
 ];

@@ -7,6 +7,7 @@ export const CommunityPerksView: React.FC<{ mode: 'comunidad' | 'perks' }> = ({ 
   const canCreate = ROLE_CONFIG[role].canCreate;
   const tab = mode;
   const [tag, setTag] = useState<CommunityPost['tag']>('Logro');
+  const [tagFilter, setTagFilter] = useState<'Todos' | CommunityPost['tag']>('Todos');
   const [content, setContent] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [redeemStartupId, setRedeemStartupId] = useState(startups[0]?.id ?? 'ST-01');
@@ -15,6 +16,9 @@ export const CommunityPerksView: React.FC<{ mode: 'comunidad' | 'perks' }> = ({ 
   const [pCat, setPCat] = useState<PerkItem['category']>('Cloud');
   const [pValue, setPValue] = useState('');
   const [pDesc, setPDesc] = useState('');
+
+  const filteredPosts = tagFilter === 'Todos' ? posts : posts.filter((p) => p.tag === tagFilter);
+  const countByTag = (t: CommunityPost['tag']) => posts.filter((p) => p.tag === t).length;
 
   return (
     <div style={{ display: 'grid', gap: '1.1rem' }}>
@@ -56,7 +60,45 @@ export const CommunityPerksView: React.FC<{ mode: 'comunidad' | 'perks' }> = ({ 
             </div>
           </form>
 
-          {posts.map((p) => (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: 2 }}>
+              Filtrar por tipo:
+            </span>
+            {([
+              { id: 'Todos' as const, label: 'Todos', count: posts.length },
+              { id: 'Logro' as const, label: 'Logro', count: countByTag('Logro') },
+              { id: 'Pregunta' as const, label: 'Pregunta', count: countByTag('Pregunta') },
+              { id: 'Recurso' as const, label: 'Recurso', count: countByTag('Recurso') },
+            ]).map((opt) => {
+              const active = tagFilter === opt.id;
+              const dotColor =
+                opt.id === 'Logro' ? '#16a34a' : opt.id === 'Pregunta' ? '#d97706' : opt.id === 'Recurso' ? '#0284c7' : undefined;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTagFilter(opt.id)}
+                  className={`btn btn-sm ${active ? 'btn-dark' : ''}`}
+                  style={{ gap: 6 }}
+                >
+                  {dotColor && (
+                    <span
+                      aria-hidden="true"
+                      style={{ width: 6, height: 6, borderRadius: 999, background: active ? '#ffffff' : dotColor, flexShrink: 0 }}
+                    />
+                  )}
+                  <span>{opt.label}</span>
+                  <span className="mono" style={{ fontSize: '0.69rem', opacity: active ? 0.8 : 0.65 }}>{opt.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredPosts.length === 0 ? (
+            <div className="card" style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+              No hay publicaciones de tipo &ldquo;{tagFilter}&rdquo; todavía.
+            </div>
+          ) : filteredPosts.map((p) => (
             <div key={p.id} className="card" style={{ display: 'grid', gap: '0.6rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                 <div><strong>{p.author}</strong> <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>· {p.role} · {p.createdAt}</span></div>
